@@ -43,3 +43,34 @@ export type {
   PackageManagerResolution,
   ToolchainInputs,
 } from './toolchain.js';
+
+export {
+  changedFileFor,
+  cleanLog,
+  exercisedChange,
+  failingStepLines,
+  firstFrame,
+  imageDefinitionChanged,
+  isOrdinaryAssertion,
+  foldIds,
+  machineSignal,
+  oneLine,
+  readTestOutcomes,
+  repoPath,
+  runtimeLines,
+  splitFailures,
+  TRIAGE_ANSWERS,
+  triageJob,
+} from './triage.js';
+export type {
+  ChangedFile,
+  FailureItem,
+  FailureKind,
+  JobTriage,
+  MachineSignal,
+  OtherJobRun,
+  TestOutcomes,
+  TriageAnswer,
+  TriagedItem,
+  TriageJobInput,
+} from './triage.js';

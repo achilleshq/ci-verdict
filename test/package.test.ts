@@ -105,6 +105,23 @@ describe('the package stands alone', () => {
         'relaxedInstall',
         'resolvePackageManager',
         'workflowRunFactsFrom',
+        /* The triage of one failing job, in src/triage.ts. */
+        'TRIAGE_ANSWERS',
+        'changedFileFor',
+        'cleanLog',
+        'exercisedChange',
+        'failingStepLines',
+        'firstFrame',
+        'foldIds',
+        'imageDefinitionChanged',
+        'isOrdinaryAssertion',
+        'machineSignal',
+        'oneLine',
+        'readTestOutcomes',
+        'repoPath',
+        'runtimeLines',
+        'splitFailures',
+        'triageJob',
       ].sort(),
     );
 

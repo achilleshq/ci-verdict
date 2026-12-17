@@ -63,9 +63,11 @@ every source file and fails on any specifier that is not a relative path inside
 | `src/attribution.ts` | The classifier: layer 1 (GitHub's documented enums, with citations) and layer 2 (step-name and log heuristics). |
 | `src/payload.ts` | Total adapters from GitHub's JSON to the plain records the classifier reads. |
 | `src/toolchain.ts` | `resolvePackageManager()` and `relaxedInstall()`. |
+| `src/triage.ts` | `triageJob()`: for one failing job of a pull request build, each failure called machine, change, flaky, already failing or can't tell, with its evidence line. |
 | `test/` | The vitest suite, including the checks that pin this README to the code. |
 | `examples/` | The four worked runs (`cases.mjs`) and the script that runs them against `dist/`. |
 | `scripts/check-readme-counts.mjs` | Compares the test counts published below with the tests vitest collects. |
+| `scripts/triage.mjs` | The triage command: reads a run with `gh` and prints `triageJob()`'s answers. |
 | `assets/` | The Achilles wordmark used at the top of this file. |
 
 ## The question it answers
@@ -90,7 +92,7 @@ which layer of evidence decided, and is careful about the difference between
   fails if that stops being true.
 - **Pure and total.** No I/O, no network, no clock, no throw. You hand it JSON
   you already have; it hands you a verdict.
-- **204 tests**, 143 of them on the classifier itself -- including one per entry in BOTH heuristic pattern lists, the log lines and the step names, each asserted to be the pattern that DECIDED its own sample rather than merely to match it. The step list had no such audit until 2026-08-30, and one of its patterns could be deleted with the whole suite still green.
+- **270 tests**, 143 of them on the classifier itself -- including one per entry in BOTH heuristic pattern lists, the log lines and the step names, each asserted to be the pattern that DECIDED its own sample rather than merely to match it. The step list had no such audit until 2026-08-30, and one of its patterns could be deleted with the whole suite still green.
 - **Never measured against real runs.** The tests say it reads GitHub's enums
   correctly; nobody has scored its two heuristics, or its default, against a
   labelled set of real red runs, because none exists. [What that would
@@ -221,6 +223,70 @@ renders it from the same four cases the example runs
 contain it verbatim, so a changed explanation cannot be fixed in the code and
 left wrong here. The same four cases are also asserted against the library in
 [`test/verdict.test.ts`](test/verdict.test.ts).
+
+## Triage a red pull request build
+
+`ciVerdict()` rejects every pull request run as off the mainline, so it says
+nothing to the person whose pull request is red. `triageJob()` answers their
+question instead: for each thing that failed, was it the machine, the change,
+flaky, already failing before, or can it not be told?
+
+It needs Node 18 or later, the GitHub CLI `gh` signed in (`gh auth status`),
+and a clone of this repository with the package built:
+
+```
+npm ci && npm run build
+node scripts/triage.mjs https://github.com/OWNER/REPO/actions/runs/RUN_ID
+node scripts/triage.mjs RUN_ID --repo OWNER/REPO --json
+```
+
+A group of more than three machine failures with one reason is shown as its test
+files with a count, the largest first, and one line for the rest. Change, can't tell, already failing and flaky items are always listed by name.
+`--all` lists every test.
+`--json` always holds every item.
+
+The script reads with `gh` only: the run, its jobs, each failing job's log, the
+pull request's changed files and their diffs, the same workflow's run at the
+commit the pull request starts from (or the nearest green one before it), and
+other runs of the same commit and event. The last line names the run it
+compared with: whose run it is, its event, branch and commit. Exit code 0 for
+any answer, including "No job failed, nothing to triage." Exit code 2 when it
+could not answer: bad arguments, `gh` not signed in, a run that is not there,
+or a `gh` call that failed.
+
+It reads failures from these runners and tools: tsc (`file(line,col): error
+TSnnnn`), esbuild and Vite transform errors, eslint's stylish output, vitest,
+jest, node:test (TAP and the spec reporter) and pytest. A failing step whose
+log names none of those is one item for the step.
+
+Each failure gets one answer, and the proof has to be in the failure itself.
+When it is not, the answer is can't tell, with the reason, never machine and
+never change.
+
+- **machine**: the failure's own runtime lines (not an assertion's diff, not a
+  code frame) show the library's own layer 2 rejections, a registry or auth
+  refusal (429, toomanyrequests, failed to fetch oauth token, ENOTFOUND, a
+  Docker daemon not reachable), or an image that failed to build or pull while
+  the pull request changes no file that builds, names or pulls an image. A test
+  that needs Docker and has no such line of its own is machine only when the
+  same job has one and the pull request changes no file the test exercises.
+  A failing setup step (checkout, install, toolchain) is machine only when its
+  own lines show it and the pull request changes no manifest, lockfile,
+  `.npmrc`, `.nvmrc` or `.github/` file.
+- **change**: a compile or lint error in a file the pull request changed, or a
+  test that passed in the base run's same job (or whose file the pull request
+  adds) failing with an ordinary assertion and no machine signal. Never a test
+  that needs Docker.
+- **flaky**: the same code both passed and failed: the test passed, not
+  skipped, in another run of the same commit and event.
+- **already failing**: the base run failed the same test, so it was failing
+  before this change, on another commit.
+- **can't tell**: everything else, with the reason.
+
+When a machine signal and a change signal meet in one failure, the answer is
+can't tell, never change. Like layer 2, nothing here becomes a "your code"
+answer on a heuristic alone: change needs a changed file at the error or a base
+run that passed the same test.
 
 ## The two layers, and why one of them may only ever say no
 
