@@ -31,7 +31,7 @@ import {
   logTail,
 } from './attribution.js';
 import type { CiAttribution } from './attribution.js';
-import { jobFactsListFrom, workflowRunFactsFrom } from './payload.js';
+import { isWholeJobsListing, jobFactsListFrom, workflowRunFactsFrom } from './payload.js';
 
 export interface CiVerdictInput {
   /**
@@ -42,7 +42,9 @@ export interface CiVerdictInput {
   /**
    * The response from `GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs`,
    * either the `{ total_count, jobs }` envelope or the bare array. Optional:
-   * omitting it skips the job-level and step-name layers.
+   * omitting it skips the job-level and step-name layers. So does a listing with
+   * no failing job in it that is not the whole listing: an error body, or one
+   * page of several (`total_count` says so). Fetch every page to be sure.
    */
   readonly jobs?: unknown;
   /**
@@ -60,11 +62,14 @@ export function ciVerdict(input: CiVerdictInput): CiAttribution {
   if (input.jobs !== undefined) {
     const jobs = jobFactsListFrom(input.jobs);
     const outcome = classifyJobOutcome(jobs);
-    if (!outcome.attributable) return outcome;
+    // "No job failed" needs every job. From part of a listing, or from an error
+    // body in place of one, it would drop a real failure and call that decision
+    // documented, so the layer says nothing, as if `jobs` had been left out.
+    if (!outcome.attributable && isWholeJobsListing(input.jobs)) return outcome;
 
-    // Non-null by construction: `classifyJobOutcome` returned attributable
-    // exactly when `findFailedJob` found one. Recomputed rather than threaded
-    // through so that the two functions stay independently testable.
+    // Null only when the listing was partial and showed no failure. Recomputed
+    // rather than threaded through so that the two functions stay independently
+    // testable.
     const failed = findFailedJob(jobs);
     const step = classifyFailingStep(failed === null ? null : findFailedStep(failed));
     // A heuristic layer answers `CiRejection | null` and the null is the
