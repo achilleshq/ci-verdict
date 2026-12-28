@@ -29,7 +29,9 @@ const readme = readFileSync(join(root, 'README.md'), 'utf8');
 const problems = [];
 
 const listed = JSON.parse(
-  execFileSync('npx', ['vitest', 'list', '--json'], {
+  // Vitest's own entry point, not `npx`: on Windows `npx` is a `.cmd`, which
+  // Node cannot start without a shell, and `npm run check` ended in ENOENT.
+  execFileSync(process.execPath, [join(root, 'node_modules', 'vitest', 'vitest.mjs'), 'list', '--json'], {
     cwd: root,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
