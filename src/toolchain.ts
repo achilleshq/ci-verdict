@@ -176,7 +176,12 @@ export function resolvePackageManager(inputs: ToolchainInputs): PackageManagerRe
           manager: 'pnpm',
           version: pin.version,
           evidence: 'packageManager',
-          commands: pnpmCommands(null),
+          // Pinned and never locked: pnpm refuses `--frozen-lockfile` outright
+          // (`ERR_PNPM_NO_LOCKFILE`), and under CI=true it assumes that flag, so
+          // it has to be negated rather than left out.
+          commands: inputs.rootEntries.has('pnpm-lock.yaml')
+            ? pnpmCommands(null)
+            : [['pnpm', 'install', '--no-frozen-lockfile']],
         };
       case 'yarn': {
         const berry = majorOf(pin.version) >= 2;
