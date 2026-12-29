@@ -90,7 +90,7 @@ which layer of evidence decided, and is careful about the difference between
   fails if that stops being true.
 - **Pure and total.** No I/O, no network, no clock, no throw. You hand it JSON
   you already have; it hands you a verdict.
-- **204 tests**, 143 of them on the classifier itself -- including one per entry in BOTH heuristic pattern lists, the log lines and the step names, each asserted to be the pattern that DECIDED its own sample rather than merely to match it. The step list had no such audit until 2026-08-30, and one of its patterns could be deleted with the whole suite still green.
+- **206 tests**, 143 of them on the classifier itself -- including one per entry in BOTH heuristic pattern lists, the log lines and the step names, each asserted to be the pattern that DECIDED its own sample rather than merely to match it. The step list had no such audit until 2026-08-30, and one of its patterns could be deleted with the whole suite still green.
 - **Never measured against real runs.** The tests say it reads GitHub's enums
   correctly; nobody has scored its two heuristics, or its default, against a
   labelled set of real red runs, because none exists. [What that would
@@ -450,6 +450,13 @@ different one**. It can still say no; it just has fewer ways to.
 | The webhook delivery only | Layer 1, run level | Cheap filter at ingest. Throws out cancellations, PR builds, topic branches and non-failures without a single API call. |
 | ...plus the jobs listing | + layer 1 job level, + layer 2 step names | Catches matrix cancellations and setup-step failures. One extra request. |
 | ...plus the failing job's log | + layer 2 log | Catches registry, DNS, runner and credential failures that the step name did not reveal. |
+
+GitHub lists thirty jobs a page by default. When `total_count` says there are
+more than you passed and none of yours failed, or when what you passed is an
+error body rather than a listing, `ciVerdict()` treats `jobs` as omitted: the
+failing job may be on a page you did not fetch. If you fetch every page, pass
+one flat array of jobs. An array of pages, as `gh api --paginate --slurp`
+prints it, is treated as omitted too.
 
 `ciVerdict()` runs them in that order and returns the **first** rejection, so
 the reason you record is the most specific true one: a cancelled pull request

@@ -78,6 +78,28 @@ describe('ciVerdict', () => {
     expect(ciVerdict({ workflowRun: delivery() }).attributable).toBe(true);
   });
 
+  it('does not say no job failed when it was not shown every job', () => {
+    const page = Array.from({ length: 30 }, (_, at) => ({ name: `shard ${at}`, conclusion: 'success', steps: [] }));
+    const partial = [
+      { total_count: 45, jobs: page },
+      { total_count: 45, jobs: [{ name: 'shard 0', conclusion: 'cancelled', steps: [] }] },
+      { message: 'API rate limit exceeded', documentation_url: 'https://docs.github.com/rest' },
+      // `gh api --paginate --slurp`: an array of pages, not of jobs.
+      [{ total_count: 31, jobs: page }, { total_count: 31, jobs: [{ name: 'shard 30', conclusion: 'failure', steps: [] }] }],
+      null,
+    ];
+    for (const listing of partial) {
+      expect(ciVerdict({ workflowRun: delivery(), jobs: listing })).toEqual({ attributable: true });
+    }
+    // The log is still read, and a whole listing still decides.
+    expect(
+      reasonOf(ciVerdict({ workflowRun: delivery(), jobs: partial[0], log: 'Error: getaddrinfo EAI_AGAIN registry.npmjs.org' })),
+    ).toBe('INFRASTRUCTURE_IN_LOG');
+    for (const whole of [page, { total_count: 30, jobs: page }, { jobs: page }]) {
+      expect(reasonOf(ciVerdict({ workflowRun: delivery(), jobs: whole }))).toBe('NO_JOB_FAILED');
+    }
+  });
+
   it('rejects on the failing step name, which is layer 2', () => {
     const verdict = ciVerdict({
       workflowRun: delivery(),

@@ -59,6 +59,12 @@ describe('resolvePackageManager', () => {
     expect(resolved?.evidence).toBe('packageManager');
   });
 
+  it('does not demand a lockfile from a pinned pnpm repository that has none', () => {
+    const resolved = resolvePackageManager(inputs(['package.json'], { packageJson: pinned('pnpm@11.1.0') }));
+    expect(resolved?.version).toBe('11.1.0');
+    expect(resolved?.commands).toEqual([['pnpm', 'install', '--no-frozen-lockfile']]);
+  });
+
   it('reads a packageManager field carrying an integrity hash', () => {
     const resolved = resolvePackageManager(
       inputs(['package.json'], { packageJson: pinned('yarn@4.1.0+sha224.abc123') }),
@@ -254,6 +260,8 @@ describe('relaxedInstall', () => {
       // Already the relaxed form: no lockfile, nothing to drop.
       'npm install': null,
       'pnpm install --frozen-lockfile': ['pnpm', 'install', '--no-frozen-lockfile'],
+      // Pinned with no lockfile: already the relaxed form too.
+      'pnpm install --no-frozen-lockfile': null,
       'yarn install --frozen-lockfile': ['yarn', 'install'],
       'yarn install --immutable': ['yarn', 'install'],
       'bun install --frozen-lockfile': ['bun', 'install'],

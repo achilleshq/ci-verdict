@@ -100,6 +100,25 @@ export function jobFactsFrom(value: unknown): JobFacts {
 }
 
 /**
+ * Whether a listing holds every job of the run, so that "no job failed" is a
+ * fact about the run rather than about what arrived.
+ *
+ * GitHub answers thirty jobs a page by default and states `total_count` beside
+ * them, so the job that failed may be on a page nobody fetched. An error body
+ * such as `{ message: 'API rate limit exceeded' }` holds no listing at all. A
+ * bare array is taken as whole: it is what a caller who paginated is holding.
+ * An array of pages, which is what `gh api --paginate --slurp` prints, is not
+ * one: its entries are listings, so none of them can read as a failed job.
+ */
+export function isWholeJobsListing(payload: unknown): boolean {
+  if (Array.isArray(payload)) return !payload.some((entry) => Array.isArray(obj(entry)?.['jobs']));
+  const listing = obj(payload);
+  if (listing === null || !Array.isArray(listing['jobs'])) return false;
+  const total = num(listing['total_count']);
+  return total === null || listing['jobs'].length >= total;
+}
+
+/**
  * A whole jobs listing: either the documented `{ total_count, jobs }` envelope
  * or the bare array, because callers who paginate hold the array.
  */
