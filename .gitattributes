@@ -1,0 +1,3 @@
+# The README tests compare whole blocks, so a CRLF checkout, which is the default
+# of Git for Windows, fails them.
+* text=auto eol=lf
