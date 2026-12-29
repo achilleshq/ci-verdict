@@ -177,8 +177,8 @@ export function resolvePackageManager(inputs: ToolchainInputs): PackageManagerRe
           version: pin.version,
           evidence: 'packageManager',
           // Pinned and never locked: pnpm refuses `--frozen-lockfile` outright
-          // (`ERR_PNPM_NO_LOCKFILE`), and under CI=true it assumes that flag, so
-          // it has to be negated rather than left out.
+          // (`ERR_PNPM_NO_LOCKFILE`). Negated rather than left out, so that the
+          // answer does not rest on what pnpm assumes under CI=true.
           commands: inputs.rootEntries.has('pnpm-lock.yaml')
             ? pnpmCommands(null)
             : [['pnpm', 'install', '--no-frozen-lockfile']],
