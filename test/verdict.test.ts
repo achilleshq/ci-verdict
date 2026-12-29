@@ -84,6 +84,8 @@ describe('ciVerdict', () => {
       { total_count: 45, jobs: page },
       { total_count: 45, jobs: [{ name: 'shard 0', conclusion: 'cancelled', steps: [] }] },
       { message: 'API rate limit exceeded', documentation_url: 'https://docs.github.com/rest' },
+      // `gh api --paginate --slurp`: an array of pages, not of jobs.
+      [{ total_count: 31, jobs: page }, { total_count: 31, jobs: [{ name: 'shard 30', conclusion: 'failure', steps: [] }] }],
       null,
     ];
     for (const listing of partial) {

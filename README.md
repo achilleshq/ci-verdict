@@ -454,7 +454,9 @@ different one**. It can still say no; it just has fewer ways to.
 GitHub lists thirty jobs a page by default. When `total_count` says there are
 more than you passed and none of yours failed, or when what you passed is an
 error body rather than a listing, `ciVerdict()` treats `jobs` as omitted: the
-failing job may be on a page you did not fetch.
+failing job may be on a page you did not fetch. If you fetch every page, pass
+one flat array of jobs. An array of pages, as `gh api --paginate --slurp`
+prints it, is treated as omitted too.
 
 `ciVerdict()` runs them in that order and returns the **first** rejection, so
 the reason you record is the most specific true one: a cancelled pull request
