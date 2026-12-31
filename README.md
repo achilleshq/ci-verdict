@@ -20,7 +20,7 @@ defect in the code or a failure of the CI that ran it.
 
 `ci-verdict` is the failing-CI classifier from [Achilles](https://achilleshq.ai),
 extracted and published on its own. Achilles is Code Security and Quality for
-the Agentic Era. It is pre-release and is being built with early teams.
+the Agentic Era. It is pre-release.
 Before anything in that system spends effort on a red run, it has to decide
 whether the run says anything about the code. This library makes that one
 decision and nothing else: it reads GitHub's own run data, returns a verdict,
