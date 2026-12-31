@@ -14,7 +14,7 @@ defect in the code or a failure of the CI that ran it.
 **Status:** Pre-release. Public source. Not published to npm yet (`npm view ci-verdict` returned 404 on 2026-12-06). Default branch `main`.
 
 - **Owner:** Engineering: Martin Muskov
-- **Links:** [Confluence home](https://credda.atlassian.net/wiki/spaces/credda/overview), [Jira Engineering board](https://credda.atlassian.net/jira/software/projects/EN/boards)
+- **Website and reports:** [achilleshq.ai](https://achilleshq.ai). A bug: open an issue here. A security problem: see [SECURITY.md](SECURITY.md), never a public issue.
 
 ## What this repository is
 
